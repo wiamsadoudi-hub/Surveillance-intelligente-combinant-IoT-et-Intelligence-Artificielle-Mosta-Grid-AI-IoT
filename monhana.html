@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<style>
+.sidebar-monitor {
+    background: #1a1d23;
+    border-radius: 8px;
+    padding: 10px;
+    margin: 10px;
+    border: 1px solid #333;
+    font-family: sans-serif;
+}
+
+.monitor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #888;
+    margin-bottom: 8px;
+}
+
+.dot-green { width: 8px; height: 8px; background: #2ecc71; border-radius: 50%; box-shadow: 0 0 5px #2ecc71; }
+.dot-red { width: 8px; height: 8px; background: #e74c3c; border-radius: 50%; box-shadow: 0 0 8px #e74c3c; animation: blink 0.5s infinite; }
+
+.monitor-stats {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 5px;
+}
+
+.m-stat { text-align: center; }
+.m-stat small { display: block; font-size: 10px; color: #666; }
+.m-stat b { font-size: 14px; color: #f1c40f; }
+
+.side-chart-container {
+    height: 80px; /* طول قصير ليتناسب مع السايدبار */
+    width: 100%;
+}
+
+@keyframes blink { 50% { opacity: 0; } }
+
+
+</style>
+<body>
+    <div class="sidebar-monitor">
+    <div class="monitor-header">
+        <span>مراقب الشبكة (AI)</span>
+        <div id="status-dot" class="dot-green"></div>
+    </div>
+    
+    <div class="monitor-stats">
+        <div class="m-stat">
+            <small>الجهد</small>
+            <b id="side-v">220V</b>
+        </div>
+        <div class="m-stat">
+            <small>التيار</small>
+            <b id="side-a">4.2A</b>
+        </div>
+    </div>
+
+    <div class="side-chart-container">
+        <canvas id="sideChart"></canvas>
+    </div>
+</div>
+
+</body>
+<script>const sCtx = document.getElementById('sideChart').getContext('2d');
+
+let sideLabels = Array(20).fill('');
+let sideVData = Array(20).fill(220);
+
+const sideChart = new Chart(sCtx, {
+    type: 'line',
+    data: {
+        labels: sideLabels,
+        datasets: [{
+            data: sideVData,
+            borderColor: '#f1c40f',
+            borderWidth: 1.5,
+            pointRadius: 0, // إخفاء النقاط لجعل الخط انسيابياً في المساحة الصغيرة
+            tension: 0.3,
+            fill: true,
+            backgroundColor: 'rgba(241, 196, 15, 0.1)'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } }, // إخفاء الليجند لتوفير مساحة
+        scales: {
+            x: { display: false },
+            y: { display: false } // إخفاء المحاور ليكون الشكل "مينيمال"
+        }
+    }
+});
+
+// تحديث البيانات لمحاكاة الـ ESP32
+setInterval(() => {
+    let v = 220 + (Math.random() - 0.5) * 4;
+    let isFault = Math.random() > 0.98; // احتمال عطل مفاجئ
+
+    if(isFault) {
+        v = 110; // هبوط جهد مفاجئ
+        document.getElementById('status-dot').className = 'dot-red';
+        setTimeout(() => document.getElementById('status-dot').className = 'dot-green', 2000);
+    }
+
+    document.getElementById('side-v').innerText = Math.round(v) + "V";
+    
+    sideVData.push(v);
+    sideVData.shift();
+    sideChart.update('none');
+}, 1000);
+</script>
+</html>
+
+
+
+
+

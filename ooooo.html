@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MostaGrid-IA | SCADA System</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <style>
+        :root {
+            --primary: #58a6ff;
+            --danger: #f85149;
+            --success: #3fb950;
+            --bg-dark: #0d1117;
+            --panel: rgba(22, 27, 34, 0.95);
+            --border: #30363d;
+        }
+
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            background: var(--bg-dark);
+            color: #c9d1d9;
+            font-family: 'JetBrains Mono', monospace;
+            overflow: hidden;
+        }
+
+        nav {
+            position: absolute;
+            top: 10px;
+            left: 60px;
+            right: 450px;
+            height: 50px;
+            background: var(--panel);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 20px;
+            z-index: 1100;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+
+        .main-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        #map {
+            flex: 1;
+            z-index: 1;
+        }
+
+        .sidebar {
+            width: 380px;
+            background: var(--panel);
+            backdrop-filter: blur(15px);
+            position: absolute;
+            right: 10px;
+            top: 10px;
+            bottom: 10px;
+            z-index: 1050;
+            border-radius: 15px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 10px;
+        }
+
+        .data-card {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 10px;
+        }
+
+        .val {
+            font-size: 24px;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .label {
+            font-size: 10px;
+            color: #8b949e;
+            text-transform: uppercase;
+        }
+
+        .chart-wrap {
+            height: 200px;
+            background: #000;
+            border-radius: 8px;
+            padding: 5px;
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .log-wrap {
+            flex: 1;
+            background: #010409;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .log-header {
+            padding: 8px;
+            background: rgba(248, 81, 73, 0.1);
+            color: var(--danger);
+            font-size: 11px;
+            font-weight: bold;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .log-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            font-size: 11px;
+        }
+
+        .btn-cut {
+            width: 100%;
+            padding: 14px;
+            background: var(--danger);
+            color: #fff;
+            border: none;
+            border-radius: 10px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+            margin-top: 5px;
+        }
+
+        .btn-cut:hover {
+            background: #b91c1c;
+            box-shadow: 0 0 20px rgba(248, 81, 73, 0.4);
+        }
+
+        @keyframes pulse {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            70% {
+                transform: scale(1.5);
+                opacity: 0;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 0;
+            }
+        }
+
+        .fault-dot {
+            animation: pulse 1.5s infinite;
+            border: 2px solid white !important;
+        }
+
+        /* 1. تنسيق افتراضي لكل خلية عطل */
+        /* 1. التنسيق العام لكل بطاقة عطل */
+        .log-list>div {
+            border-left: 5px solid #8b949e;
+            margin-bottom: 8px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 5px;
+            transition: all 0.3s ease;
+        }
+
+        /* 2. تلوين الدارة المستقصرة (Short Circuit) بالأحمر */
+        /* هذا السطر يبحث عن أي عنصر يحتوي في معرّفه على كلمة short */
+        [id*="short"] {
+            border-left: 5px solid var(--danger) !important;
+            background: rgba(248, 81, 73, 0.1) !important;
+            border-top: 1px solid rgba(248, 81, 73, 0.2);
+            border-right: 1px solid rgba(248, 81, 73, 0.2);
+            border-bottom: 1px solid rgba(248, 81, 73, 0.2);
+        }
+
+        /* 3. تلوين هبوط التوتر (Under Voltage) بالأصفر */
+        /* هذا السطر يبحث عن أي عنصر يحتوي في معرّفه على كلمة under */
+        [id*="under"] {
+            border-left: 5px solid #f1e05a !important;
+            background: rgba(241, 224, 90, 0.1) !important;
+            border-top: 1px solid rgba(241, 224, 90, 0.2);
+            border-right: 1px solid rgba(241, 224, 90, 0.2);
+            border-bottom: 1px solid rgba(241, 224, 90, 0.2);
+        }
+
+        /* --- RESPONSIVE MOBILE --- */
+        @media (max-width: 768px) {
+
+            body,
+            html {
+                overflow: auto;
+            }
+
+            /* Permettre le défilement sur mobile */
+
+            nav {
+                left: 10px;
+                right: 20px;
+                height: auto;
+                padding: 10px;
+                flex-direction: column;
+                gap: 5px;
+                text-align: center;
+
+            }
+
+            .main-container {
+                flex-direction: column;
+                height: auto;
+            }
+
+            #map {
+                height: 50vh;
+                /* La carte prend la moitié de l'écran */
+                width: 100%;
+                flex: none;
+                margin-top: 80px;
+                /* Espace pour le nav */
+            }
+
+            .sidebar {
+                position: relative;
+                width: auto;
+                right: 0;
+                top: 0;
+                bottom: 10;
+                margin: 10px;
+                z-index: 1050;
+                height: auto;
+            }
+
+            .chart-wrap {
+                height: 150px;
+            }
+
+            .log-wrap {
+                height: 300px;
+            }
+
+            /* Hauteur fixe pour les logs sur mobile */
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav>
+        <div style="color:var(--primary); font-weight:bold;">⚡ MostaGrid-IA</div>
+        <div id="sys-status" style="font-size:11px; color:var(--success);">SYSTÈME OPÉRATIONNEL</div>
+    </nav>
+    <div id="grid-global-status" style="
+position:absolute;
+top:70px;
+left:70px;
+background:#000;
+padding:8px 15px;
+border-radius:8px;
+font-weight:bold;
+border:1px solid #30363d;">
+        GRID: NORMAL
+    </div>
+
+    <div class="main-container">
+        <div id="map"></div>
+        <div class="sidebar">
+            <div style="text-align:center; font-weight:bold; color:var(--primary); margin-bottom:5px;">COMMAND CENTER
+            </div>
+
+            <div class="data-card">
+                <div class="label">Tension de Ligne (V)</div>
+                <div class="val" id="v-display">--- V</div>
+            </div>
+
+            <div class="data-card">
+                <div class="label">Courant Consommé (A)</div>
+                <div class="val" id="i-display">--- A</div>
+            </div>
+            <div id="chart-status" style="
+position:absolute;
+top:5px;
+left:10px;
+font-size:11px;
+font-weight:bold;
+color:#3fb950;">
+                NORMAL
+            </div>
+
+            <div class="chart-wrap">
+                <canvas id="liveChart"></canvas>
+            </div>
+
+
+            <div class="log-wrap">
+                <div class="log-header">🛑 HISTORIQUE DES INCIDENTS (LIVE)</div>
+                <div class="log-list" id="fault-log"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        const lastFaultTime = {};  // يخزن آخر وقت لكل بلدية حدث فيها عطل
+        const FAULT_TIMEOUT = 15000; // 15 ثانية قبل اعتبار العطل انتهى
+
+        let currentVoltageBase = 220;
+        let waveColor = '#58a6ff';
+
+        // إعداد الخريطة
+        const map = L.map('map').setView([35.95, 0.15], 11);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png').addTo(map);
+        const markers = {};
+        const SHEET_URL = "https://script.google.com/macros/s/AKfycbzcLvDSa0YeT6ohm_pbuM6k2k5Jiv7mV5A5k_YnVOWkP1sQWj0vj7bAi66LcMhty762/exec";
+
+        // إعداد الرسم البياني الجيبي
+        const ctx = document.getElementById('liveChart').getContext('2d');
+        const liveChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: Array(20).fill(''),
+                datasets: [{
+                    label: 'Voltage',
+                    data: Array(20).fill(currentVoltageBase),
+                    borderColor: '#58a6ff',
+                    tension: 0.5,
+                    pointRadius: 0,
+                    fill: true,
+                    backgroundColor: 'rgba(88, 166, 255, 0.1)',
+                    yAxisID: 'y'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    y: {
+                        min: -250,
+                        max: 250,
+                        grid: { color: '#222' },
+                        ticks: {
+                            color: '#8b949e',
+                            callback: value => value + "V"
+                        }
+
+                    },
+                    x: { display: false }
+
+                },
+
+
+                plugins: { legend: { display: false } },
+                animation: false
+            }
+        });
+
+        // تحديث الأعطال على الخريطة
+        function updateGrid(loc) {
+            let lat = parseFloat(String(loc.lat).replace(',', '.'));
+            let lng = parseFloat(String(loc.lng).replace(',', '.'));
+            if (isNaN(lat) || isNaN(lng)) return;
+
+            const status = (loc.status || "Sain").toLowerCase().trim();
+            let color = "#3fb950";
+            let isCritical = false;
+
+            if (status !== "sain") {
+                color = status.includes("short") ? "#f85149" : "#f1e05a";
+                isCritical = true;
+                recordFault(loc);
+            }
+
+            const icon = L.divIcon({
+                className: 'custom-icon',
+                html: `<div style="display:flex; flex-direction:column; align-items:center;">
+                <div class="dot ${isCritical ? 'fault-dot' : ''}" style="background:${color}; width:12px; height:12px; border-radius:50%; border:1px solid white; box-shadow: 0 0 10px ${color}"></div>
+                <span style="font-size:9px; color:white; background:rgba(0,0,0,0.8); padding:1px 4px; border-radius:4px; margin-top:2px;">${loc.name}</span>
+               </div>`,
+                iconSize: [60, 40]
+            });
+
+            if (!markers[loc.name]) markers[loc.name] = L.marker([lat, lng], { icon }).addTo(map);
+            else markers[loc.name].setIcon(icon);
+        }
+
+        // سجل الأعطال
+        function recordFault(loc) {
+    const logList = document.getElementById('fault-log');
+    const faultId = `f-${loc.name}-${loc.status}`.toLowerCase().replace(/\s+/g, '-');
+
+    // تحديث وقت آخر حدوث للعطل
+    lastFaultTime[loc.name] = Date.now();
+
+    // إضافة العطل للسجل فقط إذا لم يكن موجودًا
+    if (!document.getElementById(faultId)) {
+        const html = `
+        <div id="${faultId}">
+            <div style="display:flex; justify-content:space-between; font-size:9px; color:#8b949e;">
+                <span>📅 ${new Date().toLocaleDateString()}</span>
+                <span>🕒 ${new Date().toLocaleTimeString()}</span>
+            </div>
+            <div style="font-weight:bold; color:white; margin:4px 0;">📍 Secteur: ${loc.name}</div>
+            <div style="color:var(--danger); font-weight:bold; font-size:10px;">⚠️ TYPE: ${loc.status}</div>
+            <div style="font-size:10px; margin-top:5px; color:#c9d1d9; border-top:1px solid #333; padding-top:5px;">
+                V: <span style="color:#fff;">${loc.voltage}V</span> | A: <span style="color:#fff;">${loc.current}A</span>
+            </div>
+        </div>`;
+        logList.insertAdjacentHTML('afterbegin', html);
+    }
+}
+
+        function cleanOldFaults() {
+    const now = Date.now();
+    Object.keys(lastFaultTime).forEach(name => {
+        if (now - lastFaultTime[name] > FAULT_TIMEOUT) {
+            // إزالة عناصر الأعطال المتعلقة بالبلدية
+            const shortId = `f-${name}-short-circuit`.toLowerCase().replace(/\s+/g, '-');
+            const underId = `f-${name}-under-voltage`.toLowerCase().replace(/\s+/g, '-');
+            [shortId, underId].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.remove();
+            });
+            delete lastFaultTime[name];
+        }
+    });
+}
+
+        function updateGlobalStatus() {
+    cleanOldFaults(); // تنظيف الأعطال القديمة أولاً
+
+    const hasShort = document.querySelectorAll('[id*="short"]').length > 0;
+    const hasUnder = document.querySelectorAll('[id*="under"]').length > 0;
+
+    const statusText = document.getElementById("chart-status");
+    const globalStatus = document.getElementById("grid-global-status");
+
+    if (hasShort) {
+        waveColor = "#f85149";
+        statusText.innerText = "SHORT CIRCUIT";
+        statusText.style.color = "#f85149";
+        globalStatus.innerText = "GRID: SHORT CIRCUIT";
+        globalStatus.style.color = "#f85149";
+    } else if (hasUnder) {
+        waveColor = "#f1e05a";
+        statusText.innerText = "UNDER VOLTAGE";
+        statusText.style.color = "#f1e05a";
+        globalStatus.innerText = "GRID: UNDER VOLTAGE";
+        globalStatus.style.color = "#f1e05a";
+    } else {
+        waveColor = "#58a6ff";
+        statusText.innerText = "NORMAL";
+        statusText.style.color = "#3fb950";
+        globalStatus.innerText = "GRID: NORMAL";
+        globalStatus.style.color = "#3fb950";
+    }
+}
+
+
+
+        // تحديث لوحة القيم
+        function updateDashboard(loc) {
+            console.log("STATUS =", loc.status);
+            const voltage = parseFloat(String(loc.voltage).replace(',', '.'));
+            const current = parseFloat(String(loc.current).replace(',', '.'));
+
+            if (!isNaN(voltage)) {
+                currentVoltageBase = voltage;
+                document.getElementById("v-display").innerText = voltage + " V";
+            }
+            if (!isNaN(current)) {
+                document.getElementById("i-display").innerText = current + " A";
+            }
+
+            const status = (loc.status || "").toLowerCase().trim();
+
+            if (
+                status.includes("short") ||
+                status.includes("court") ||
+                status.includes("fault")
+            ) {
+                waveColor = "#f85149";
+            }
+            else if (
+                status.includes("under") ||
+                status.includes("low")
+            ) {
+                waveColor = "#f1e05a";
+            }
+            else {
+                waveColor = "#58a6ff";
+            }
+
+
+            const statusText = document.getElementById("chart-status");
+
+            if (status.includes("short")) {
+                waveColor = "#f85149";
+                statusText.innerText = "SHORT CIRCUIT";
+                statusText.style.color = "#f85149";
+            }
+            else if (status.includes("under")) {
+                waveColor = "#f1e05a";
+                statusText.innerText = "UNDER VOLTAGE";
+                statusText.style.color = "#f1e05a";
+            }
+            else {
+                waveColor = "#58a6ff";
+                statusText.innerText = "NORMAL";
+                statusText.style.color = "#3fb950";
+            }
+
+            const globalStatus = document.getElementById("grid-global-status");
+
+            if (status.includes("short")) {
+                globalStatus.innerText = "GRID: SHORT CIRCUIT";
+                globalStatus.style.color = "#f85149";
+            }
+            else if (status.includes("under")) {
+                globalStatus.innerText = "GRID: UNDER VOLTAGE";
+                globalStatus.style.color = "#f1e05a";
+            }
+            else {
+                globalStatus.innerText = "GRID: NORMAL";
+                globalStatus.style.color = "#3fb950";
+            }
+
+
+        }
+
+        // المحرك الحي للموجة الجيبية
+        let phase = 0;
+        const frequency = 0.9; // سرعة التذبذب
+        const amplitudeNormal = 3;
+        const amplitudeUnder = 2;
+        const amplitudeShort = 4;
+
+        function animateSignal() {
+
+            let amplitude = 220;
+            if (waveColor === "#f85149") amplitude = 260;      // short
+            else if (waveColor === "#f1e05a") amplitude = 180;// under
+            else amplitude = 220;                              // normal
+
+            const points = liveChart.data.datasets[0].data;
+
+            for (let i = 0; i < points.length; i++) {
+
+                const angle = phase + (i * 0.3);
+
+                points[i] = Math.sin(angle) * amplitude;
+            }
+
+            phase += 0.15;
+
+            liveChart.data.datasets[0].borderColor = waveColor;
+            liveChart.data.datasets[0].backgroundColor = waveColor + "22";
+
+            liveChart.update('none');
+
+            requestAnimationFrame(animateSignal);
+        }
+
+
+
+
+
+        // تشغيل المحرك مباشرة بعد إنشاء الرسم البياني
+        animateSignal();
+
+        // جلب البيانات من Google Sheet
+        // جلب البيانات من Google Sheet
+        async function syncData() {
+            
+
+            try {
+
+                const res = await fetch(SHEET_URL);
+                const data = await res.json();
+
+                if (!Array.isArray(data)) return;
+
+                let totalVoltage = 0;
+                let count = 0;
+
+                let hasShort = false;
+                let hasUnder = false;
+
+                data.forEach((loc) => {
+
+                    updateGrid(loc);
+
+                    const voltage = parseFloat(String(loc.voltage).replace(',', '.'));
+
+                    if (!isNaN(voltage)) {
+                        totalVoltage += voltage;
+                        count++;
+                    }
+
+                    const status = (loc.status || "").toLowerCase();
+
+                    if (status.includes("short")) {
+                        hasShort = true;
+                    }
+                    else if (status.includes("under")) {
+                        hasUnder = true;
+                    }
+
+                });
+
+                // تحديد اللون النهائي
+                if (hasShort) {
+                    waveColor = "#f85149";
+                    document.getElementById("chart-status").innerText = "SHORT CIRCUIT";
+                    document.getElementById("chart-status").style.color = "#f85149";
+                }
+                else if (hasUnder) {
+                    waveColor = "#f1e05a";
+                    document.getElementById("chart-status").innerText = "UNDER VOLTAGE";
+                    document.getElementById("chart-status").style.color = "#f1e05a";
+                }
+                else {
+                    waveColor = "#58a6ff";
+                    document.getElementById("chart-status").innerText = "NORMAL";
+                    document.getElementById("chart-status").style.color = "#3fb950";
+                }
+
+                // تحديث الجهد المتوسط
+                if (count > 0) {
+                    const avgVoltage = totalVoltage / count;
+                    currentVoltageBase = avgVoltage;
+
+                    document.getElementById("v-display").innerText =
+                        avgVoltage.toFixed(1) + " V";
+                }
+                // تحديث التيار
+                 let totalCurrent = 0;
+let currentCount = 0;
+
+data.forEach((loc) => {
+    updateGrid(loc);
+    
+    const voltage = parseFloat(String(loc.voltage).replace(',', '.'));
+    const current = parseFloat(String(loc.current).replace(',', '.'));
+
+    if (!isNaN(voltage)) {
+        totalVoltage += voltage;
+        count++;
+    }
+    if (!isNaN(current)) {
+        totalCurrent += current;
+        currentCount++;
+    }
+});
+
+// تحديث الجهد
+if (count > 0) {
+    document.getElementById("v-display").innerText = (totalVoltage / count).toFixed(1) + " V";
+}
+
+// تحديث التيار
+if (currentCount > 0) {
+    document.getElementById("i-display").innerText = (totalCurrent / currentCount).toFixed(2) + " A";
+}
+
+
+                // تحديث نص GRID
+                const globalStatus = document.getElementById("grid-global-status");
+
+                if (hasShort) {
+                    globalStatus.innerText = "GRID: SHORT CIRCUIT";
+                    globalStatus.style.color = "#f85149";
+                }
+                else if (hasUnder) {
+                    globalStatus.innerText = "GRID: UNDER VOLTAGE";
+                    globalStatus.style.color = "#f1e05a";
+                }
+                else {
+                    globalStatus.innerText = "GRID: NORMAL";
+                    globalStatus.style.color = "#3fb950";
+                }
+
+            }
+            catch (err) {
+
+                console.log("Sync Error:", err);
+
+            }
+            updateGlobalStatus();
+
+
+        }
+
+        // أول جلب للبيانات
+        syncData();
+        // تحديث كل 5 ثواني
+        setInterval(syncData, 5000);
+
+
+    </script>
+</body>
+
+</html>

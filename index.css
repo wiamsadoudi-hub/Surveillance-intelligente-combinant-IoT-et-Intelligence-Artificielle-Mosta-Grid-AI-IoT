@@ -1,0 +1,521 @@
+   @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            scroll-behavior: smooth;
+            overflow-x: hidden;
+        }
+
+        /* Navbar Effect */
+
+        .nav-link {
+            position: relative;
+            transition: 0.3s;
+        }
+
+        .nav-link::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -4px;
+            left: 0;
+            background: #e4e9f5;
+            transition: 0.3s;
+        }
+
+        .nav-link:hover::after {
+            width: 100%;
+        }
+
+        /* Interactive Section Styles */
+        .tech-item.active {
+            border-left: 6px solid #2563eb;
+            background: #ffffff;
+            transform: scale(1.02);
+        }
+
+        .tech-item {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .hero-bg {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+
+            /* الحل هنا: نضع الصورة الأولى كخلفية افتراضية لتظهر فوراً */
+            background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.6)),
+                url('https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=1600&q=80');
+
+            /* تشغيل التحريك */
+            animation: smoothSlideshow 18s infinite;
+        }
+
+        @keyframes smoothSlideshow {
+            0% {
+                /* البداية من نفس الصورة الأولى */
+                background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.6)),
+                    url('./22.png');
+            }
+
+            33% {
+                background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.6)),
+                    url('https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=1600&q=80');
+            }
+
+            66% {
+                background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.6)),
+                    url('./mosta.png');
+            }
+
+            100% {
+                background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.6)),
+                    url('https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?auto=format&fit=crop&w=1600&q=80');
+            }
+        }
+
+        /* حاوية الصورة الكبيرة */
+        #display-img-container {
+            width: 100%;
+            height: 500px;
+            /* زيادة الطول ليناسب الصور الكبيرة */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            /* لمنع الصورة من الخروج عن الإطار عند التكبير */
+            border-radius: 1rem;
+            background-color: #f8fafc;
+        }
+
+        /* تأثير التكبير عند تمرير الماوس */
+        #display-img {
+            max-width: 100%;
+            max-height: 100%;
+            object-contain: contain;
+            transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: zoom-in;
+        }
+
+        html[lang="ar"] {
+            font-family: 'Cairo', sans-serif;
+        }
+
+        #display-img:hover {
+            transform: scale(1.5);
+            /* تكبير الصورة بنسبة 15% عند تمرير الماوس */
+        }
+
+        /* شكل البطاقة عندما تكون نشطة */
+        .ia-card.active-ia {
+            border-color: #2563eb;
+            background-color: #ffffff;
+            transform: scale(1.05);
+            box-shadow: 0 25px 50px -12px rgba(59, 130, 246, 0.25);
+        }
+
+        /* لجعل الحاوية تندمج مع الصور المظلمة */
+        .gallery-item {
+            background-color: #000 !important;
+        }
+
+        /* تنسيق المعرض */
+        .gallery-item.expanded {
+            flex: 8 !important;
+            filter: brightness(1.1);
+        }
+
+        /* حاوية الصور الداخلية والتحريك */
+        .slideshow-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            /* خلفية سوداء للفراغات */
+        }
+
+        .slide-img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* نغيرها إلى cover لتمتد على كامل العرض أو نستخدم التعديل التالي */
+            object-fit: cover;
+            object-position: center;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+            animation: imageFade 12s infinite;
+        }
+
+        /* توقيت الصور (3 صور) */
+        .slide-img:nth-child(1) {
+            animation-delay: 0s;
+        }
+
+        .slide-img:nth-child(2) {
+            animation-delay: 4s;
+        }
+
+        .slide-img:nth-child(3) {
+            animation-delay: 8s;
+        }
+
+        @keyframes imageFade {
+
+            0%,
+            33% {
+                opacity: 1;
+            }
+
+            38%,
+            100% {
+                opacity: 0;
+            }
+        }
+
+        /* تأثير الوميض للخطوة 4 */
+        .flash-result {
+            animation: flashAnim 0.8s ease-in-out infinite alternate;
+            border: 5px solid #2563eb;
+        }
+
+        @keyframes flashAnim {
+            from {
+                filter: brightness(1);
+                box-shadow: 0 0 10px #2563eb;
+            }
+
+            to {
+                filter: brightness(1.5);
+                box-shadow: 0 0 40px #2563eb;
+            }
+        }
+
+        /* تمييز البطاقة النشطة */
+        .active-card {
+            background-color: #f0f7ff !important;
+            transform: translateY(-10px);
+            border-bottom: 4px solid #1e40af !important;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.1) !important;
+        }
+
+        /* حاوية لتوسيط الصورة */
+        .image-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            background: transparent;
+        }
+
+        /* تنسيق الصورة مع الحواف والوميض */
+        .glowing-image {
+            width: 1000px;
+            height: 550px;
+            /* يمكنكِ تغيير الحجم حسب الرغبة */
+            border-radius: 30px;
+            /* حواف دائرية */
+            border: 4px solid transparent;
+            transition: all 0.5s ease;
+            /* تشغيل الأنيميشن الخاص بالوميض */
+            animation: blueRedGlow 3s infinite alternate;
+        }
+
+        /* أنيميشن الوميض المتبادل بين الأزرق والأحمر */
+        @keyframes blueRedGlow {
+            0% {
+                box-shadow: 0 0 15px rgba(0, 123, 255, 0.6), 0 0 30px rgba(0, 123, 255, 0.4);
+                border-color: rgba(0, 123, 255, 0.8);
+            }
+
+            100% {
+                box-shadow: 0 0 15px rgba(255, 0, 0, 0.6), 0 0 30px rgba(255, 0, 0, 0.4);
+                border-color: rgba(255, 0, 0, 0.8);
+            }
+        }
+
+        /* Responsive Adjustments */
+        @media (max-width: 768px) {
+
+            /* Hero Section */
+            header h1 {
+                font-size: 3rem !important;
+            }
+
+            header p {
+                font-size: 1rem !important;
+            }
+
+            /* Gallery Container */
+            #gallery-container {
+                flex-direction: column;
+                /* تحويل الصور من عرضي إلى طولي في الموبايل */
+                height: auto !important;
+            }
+
+            .gallery-item.expanded {
+                height: 350px !important;
+                flex: none !important;
+                width: 100% !important;
+            }
+
+            .gallery-item {
+                height: 150px;
+            }
+
+            /* Glowing Image */
+            .glowing-image {
+                width: 100% !important;
+                height: auto !important;
+                border-radius: 15px;
+            }
+
+            /* Hardware & IA Cards */
+            .grid {
+                grid-template-columns: 1fr !important;
+                /* عمود واحد فقط */
+            }
+
+            /* Navbar Mobile Menu */
+            #nav-links {
+                display: none;
+                /* إخفاء الروابط العادية */
+            }
+
+            /* إجبار القائمة على الظهور عند التفعيل */
+            #nav-links.mobile-active {
+                display: flex !important;
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100vh;
+                background: rgba(15, 23, 42, 0.98) !important;
+                /* خلفية داكنة جداً */
+                flex-direction: column !important;
+                justify-content: center;
+                align-items: center;
+                z-index: 9998;
+                gap: 2rem;
+            }
+
+            #nav-links.mobile-active a {
+                color: white !important;
+                font-size: 1.5rem !important;
+            }
+
+            #menu-toggle {
+                z-index: 10000;
+                /* ليبقى الزر فوق القائمة المفتوحة */
+                position: relative;
+            }
+
+            /* لضمان ظهور القائمة فوق المحتوى دائماً */
+            #main-nav {
+                z-index: 9999 !important;
+            }
+
+            /* Assurer que le footer reste au premier plan et ne soit pas recouvert */
+            footer {
+                position: relative;
+                z-index: 100;
+                /* Plus élevé que les sections précédentes */
+                background-color: #0d1117;
+                /* Même couleur que le fond pour la continuité */
+                margin-top: -20px;
+                /* Petit ajustement pour coller à la section précédente */
+                padding-top: 40px;
+                padding-bottom: 20px;
+                border-top: 1px solid #30363d;
+                clear: both;
+                position: relative;
+                background-color: #0d1117 !important;
+                /* Force la couleur de fond sombre */
+            }
+        }
+
+        /* Correction pour éviter que les sections au-dessus ne débordent */
+        section {
+            position: relative;
+            z-index: 10;
+        }
+
+        /* 🔧 RESPONSIVE FIX – MOBILE ONLY */
+        @media (max-width: 640px) {
+
+            body {
+                overflow-x: hidden;
+            }
+
+            /* Hero section */
+            .hero-bg {
+                height: 90vh !important;
+                background-attachment: scroll;
+            }
+
+            header h1 {
+                font-size: 2.2rem !important;
+            }
+
+            header p {
+                font-size: 0.95rem !important;
+            }
+
+            /* Problématique image */
+            #overview img {
+                height: auto !important;
+                max-height: 260px;
+                object-fit: cover;
+            }
+
+            /* Glowing images */
+            .glowing-image {
+                width: 100% !important;
+                height: auto !important;
+            }
+
+            /* Hardware image box */
+            #display-img-container {
+                height: 180px !important;
+            }
+        }
+        /* ============================= */
+/* ✅ MOBILE RESPONSIVE FIX FINAL */
+/* ============================= */
+
+@media (max-width: 768px) {
+
+  /* منع أي سكرول أفقي */
+  html, body {
+    overflow-x: hidden !important;
+    width: 100%;
+  }
+
+  /* ================= HERO ================= */
+  .hero-bg {
+    height: 90vh !important;
+    background-attachment: scroll !important;
+  }
+
+  header h1 {
+    font-size: 2.2rem !important;
+    line-height: 1.2;
+  }
+
+  header p {
+    font-size: 0.95rem !important;
+  }
+
+  /* ================= NAVBAR ================= */
+  #main-nav {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+
+  #nav-links.mobile-active {
+    padding-top: 5rem;
+  }
+
+  #nav-links.mobile-active a {
+    font-size: 1.3rem !important;
+    text-align: center;
+  }
+
+  /* ================= GRID FIX ================= */
+  .grid {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 1.5rem !important;
+  }
+
+  /* ================= IMAGES ================= */
+
+  /* كل الصور */
+  img {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  /* صورة Problematic */
+  #overview img {
+    max-height: 260px !important;
+    object-fit: cover;
+  }
+
+  /* Hardware image */
+  #display-img-container {
+    height: 180px !important;
+  }
+
+  #display-img {
+    transform: none !important; /* إلغاء الزووم */
+  }
+
+  /* Prototype image */
+  .glowing-image {
+    width: 100% !important;
+    height: auto !important;
+    max-width: 100% !important;
+    border-radius: 16px;
+  }
+
+  /* ================= SECTIONS ================= */
+  section {
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+  }
+
+  /* ================= TEXT ================= */
+  h2 {
+    font-size: 1.8rem !important;
+  }
+
+  h3 {
+    font-size: 1.4rem !important;
+  }
+
+  p {
+    font-size: 0.95rem !important;
+  }
+
+  /* ================= FOOTER ================= */
+  footer h4 {
+    font-size: 2.2rem !important;
+    line-height: 1;
+  }
+}
+
+/* ================= EXTRA SMALL PHONES ================= */
+@media (max-width: 480px) {
+
+  header h1 {
+    font-size: 1.9rem !important;
+  }
+
+  .ia-card,
+  .tech-item {
+    padding: 1.2rem !important;
+  }
+
+  .step-card {
+    padding: 1rem !important;
+  }
+}
+@media (max-width: 768px) {
+  .developer-name {
+    display: block !important;
+    text-align: center;
+    margin-top: 10px;
+    font-size: 18px;
+  }
+}
